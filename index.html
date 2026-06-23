@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PayPal - Iniciar sesión</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #f0f0f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 40px 16px 0;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+    .pp-card {
+      background: #fff;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      padding: 44px 40px 36px;
+      width: 100%;
+      max-width: 440px;
+    }
+    .pp-logo-wrap { text-align: center; margin-bottom: 36px; }
+    .pp-logo-text { font-size: 38px; font-weight: 800; color: #000; letter-spacing: -1.5px; }
+    .pp-input-wrap { position: relative; margin-bottom: 10px; }
+    .pp-input {
+      width: 100%;
+      height: 56px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      padding: 0 44px 0 16px;
+      font-size: 15px;
+      color: #1c1c1c;
+      background: #fff;
+      outline: none;
+      font-family: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .pp-input:focus { border-color: #0070ba; box-shadow: 0 0 0 2px rgba(0,112,186,0.15); }
+    .pp-input::placeholder { color: #999; }
+    .pp-input.error { border-color: #c0392b; box-shadow: 0 0 0 2px rgba(192,57,43,0.12); }
+    .pp-input.success { border-color: #27ae60; }
+    .pp-input-icon {
+      position: absolute; right: 14px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 18px; cursor: pointer; user-select: none; color: #888;
+    }
+    .pp-error-msg {
+      font-size: 13px; color: #c0392b;
+      margin-top: -6px; margin-bottom: 8px; display: none;
+    }
+    .pp-forgot { display: block; color: #0070ba; font-size: 14px; text-decoration: none; margin-bottom: 20px; cursor: pointer; }
+    .pp-forgot:hover { text-decoration: underline; }
+    .pp-btn-primary {
+      width: 100%; height: 52px; background: #0070ba; color: #fff;
+      border: none; border-radius: 26px; font-size: 16px; font-weight: 700;
+      cursor: pointer; font-family: inherit; margin-bottom: 20px;
+      transition: background 0.15s, transform 0.1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .pp-btn-primary:hover { background: #005ea6; }
+    .pp-btn-primary:active { transform: scale(0.99); }
+    .pp-btn-primary:disabled { opacity: 0.7; cursor: not-allowed; }
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .pp-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .pp-divider-line { flex: 1; height: 1px; background: #d0d0d0; }
+    .pp-divider-o { font-size: 14px; color: #666; }
+    .pp-btn-secondary {
+      width: 100%; height: 52px; background: #fff; color: #000;
+      border: 1.5px solid #000; border-radius: 26px; font-size: 16px;
+      font-weight: 700; cursor: pointer; font-family: inherit;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .pp-btn-secondary:hover { background: #f5f5f5; }
+    .pp-lang {
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px; margin-top: 28px; flex-wrap: wrap;
+    }
+    .flag-ec { width: 22px; height: 15px; border-radius: 2px; overflow: hidden; display: inline-flex; flex-direction: column; }
+    .flag-ec .s1 { flex: 2; background: #FFD100; }
+    .flag-ec .s2 { flex: 1; background: #003580; }
+    .flag-ec .s3 { flex: 1; background: #D00000; }
+    .pp-lang-sep { color: #bbb; font-size: 13px; }
+    .pp-lang a { font-size: 14px; color: #333; text-decoration: none; cursor: pointer; }
+    .pp-lang a.active { font-weight: 700; }
+    .pp-lang a:hover { text-decoration: underline; }
+    /* Welcome */
+    .welcome-screen { text-align: center; padding: 10px 0; }
+    .avatar {
+      width: 72px; height: 72px; border-radius: 50%; background: #0070ba;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px; color: #fff; margin: 0 auto 16px; font-weight: 700;
+    }
+    .welcome-screen p { font-size: 14px; color: #777; margin-bottom: 4px; }
+    .welcome-screen h2 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+    .welcome-email { font-size: 13px; color: #999; margin-bottom: 24px; }
+    /* Modal */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45); z-index: 200;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 10px; padding: 36px 32px 28px;
+      width: 100%; max-width: 400px; margin: 16px; position: relative;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+    .modal-close {
+      position: absolute; top: 14px; right: 18px; font-size: 22px;
+      cursor: pointer; color: #888; background: none; border: none; font-family: inherit;
+    }
+    .modal h2 { font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+    .modal p { font-size: 14px; color: #555; margin-bottom: 20px; line-height: 1.5; }
+    .modal .pp-input { padding: 0 16px; margin-bottom: 10px; }
+    .modal-btn {
+      width: 100%; height: 48px; background: #0070ba; color: #fff;
+      border: none; border-radius: 24px; font-size: 15px; font-weight: 700;
+      cursor: pointer; font-family: inherit; transition: background 0.15s;
+      margin-top: 6px;
+    }
+    .modal-btn:hover { background: #005ea6; }
+    .modal-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+    .modal-success { text-align: center; }
+    .modal-success .check-icon { font-size: 48px; margin-bottom: 12px; }
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      color: #fff; padding: 12px 24px; border-radius: 24px;
+      font-size: 14px; opacity: 0; transition: transform 0.3s ease, opacity 0.3s ease;
+      z-index: 999; white-space: nowrap; background: #222;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .toast.success-toast { background: #27ae60; }
+    .toast.error-toast { background: #c0392b; }
+    .pp-page-footer {
+      display: flex; align-items: center; justify-content: center;
+      gap: 20px; margin-top: 28px; padding-bottom: 32px; flex-wrap: wrap;
+    }
+    .pp-page-footer a { font-size: 13px; color: #555; text-decoration: none; cursor: pointer; }
+    .pp-page-footer a:hover { text-decoration: underline; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="pp-card" id="mainCard">
+    <div class="pp-logo-wrap">
+      <span class="pp-logo-text">PayPal</span>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="loginForm">
+      <div class="pp-input-wrap">
+        <input class="pp-input" type="email" id="emailInput" placeholder="Correo electrónico" autocomplete="email" />
+        <span class="pp-input-icon" id="emailIcon"></span>
+      </div>
+      <div class="pp-error-msg" id="emailError"></div>
+
+      <div class="pp-input-wrap">
+        <input class="pp-input" type="password" id="passInput" placeholder="Contraseña" autocomplete="current-password" />
+        <span class="pp-input-icon" id="togglePass">👁</span>
+      </div>
+      <div class="pp-error-msg" id="passError"></div>
+
+      <a class="pp-forgot" onclick="openForgot()">¿Ha olvidado su contraseña?</a>
+
+      <button class="pp-btn-primary" id="loginBtn" onclick="doLogin()">
+        <span class="spinner" id="spinner"></span>
+        <span id="loginBtnText">Iniciar sesión</span>
+      </button>
+
+      <div class="pp-divider">
+        <div class="pp-divider-line"></div>
+        <span class="pp-divider-o">o</span>
+        <div class="pp-divider-line"></div>
+      </div>
+
+      <button class="pp-btn-secondary" onclick="openRegister()">Registrarse</button>
+    </div>
+
+    <!-- WELCOME SCREEN -->
+    <div id="welcomeScreen" class="hidden welcome-screen">
+      <div class="avatar" id="avatarInitial">U</div>
+      <p>Bienvenido de nuevo</p>
+      <h2 id="welcomeName"></h2>
+      <p class="welcome-email" id="welcomeEmail"></p>
+      <button class="pp-btn-primary" onclick="doLogout()">Cerrar sesión</button>
+    </div>
+
+    <div class="pp-lang">
+      <span class="flag-ec"><div class="s1"></div><div class="s2"></div><div class="s3"></div></span>
+      <a class="active">Español</a>
+      <span class="pp-lang-sep">|</span>
+      <a>English</a>
+      <span class="pp-lang-sep">|</span>
+      <a>Français</a>
+      <span class="pp-lang-sep">|</span>
+      <a>中文</a>
+    </div>
+  </div>
+
+  <div class="pp-page-footer">
+    <a>Contáctenos</a>
+    <a>Privacidad</a>
+    <a>Acuerdos legales</a>
+    <a>En todo el mundo</a>
+  </div>
+
+  <!-- FORGOT PASSWORD MODAL -->
+  <div class="modal-overlay" id="forgotModal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('forgotModal')">×</button>
+      <div id="forgotStep1">
+        <h2>¿Olvidaste tu contraseña?</h2>
+        <p>Ingresa tu correo y te enviaremos un enlace real para restablecer tu contraseña.</p>
+        <input class="pp-input" type="email" id="forgotEmail" placeholder="Correo electrónico" />
+        <div class="pp-error-msg" id="forgotError" style="margin-bottom:10px;"></div>
+        <button class="modal-btn" id="forgotBtn" onclick="sendReset()">Enviar enlace</button>
+      </div>
+      <div id="forgotStep2" class="modal-success hidden">
+        <div class="check-icon">✅</div>
+        <h2>¡Correo enviado!</h2>
+        <p id="forgotSentDesc"></p>
+        <button class="modal-btn" onclick="closeModal('forgotModal')">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGISTER MODAL -->
+  <div class="modal-overlay" id="registerModal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('registerModal')">×</button>
+      <h2>Crear una cuenta</h2>
+      <p>Completa los datos para registrarte.</p>
+      <input class="pp-input" type="text" id="regName" placeholder="Nombre completo" />
+      <div class="pp-error-msg" id="regNameError"></div>
+      <input class="pp-input" type="email" id="regEmail" placeholder="Correo electrónico" />
+      <div class="pp-error-msg" id="regEmailError"></div>
+      <div class="pp-input-wrap">
+        <input class="pp-input" type="password" id="regPass" placeholder="Contraseña (mín. 6 caracteres)" style="padding-right:44px;" />
+        <span class="pp-input-icon" onclick="toggleRegPass()">👁</span>
+      </div>
+      <div class="pp-error-msg" id="regPassError"></div>
+      <button class="modal-btn" id="regBtn" onclick="doRegister()">Crear cuenta</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- FIREBASE SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendPasswordResetEmail,
+      updateProfile,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    // ── TU CONFIGURACIÓN REAL DE FIREBASE ────────────────────────
+    const firebaseConfig = {
+      apiKey: "AIzaSyBsYkRuRFCqRZSj9w1iQqf30BzjE4GGWAQ",
+      authDomain: "juan-ec66f.firebaseapp.com",
+      projectId: "juan-ec66f",
+      storageBucket: "juan-ec66f.firebasestorage.app",
+      messagingSenderId: "111273756652",
+      appId: "1:111273756652:web:1d504bb356da3a218d62c9",
+      measurementId: "G-Z53JDK1WKL"
+    };
+
+    const app  = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // ── HELPERS ───────────────────────────────────────────────────
+    function showToast(msg, type) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast ' + (type === 'success' ? 'success-toast' : type === 'error' ? 'error-toast' : '');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    function setLoading(btnId, spinnerId, loading) {
+      const btn = document.getElementById(btnId);
+      const sp  = document.getElementById(spinnerId);
+      btn.disabled = loading;
+      if (sp) sp.style.display = loading ? 'block' : 'none';
+    }
+
+    function showFieldError(inputId, errId, msg) {
+      const inp = document.getElementById(inputId);
+      const err = document.getElementById(errId);
+      inp.classList.add('error'); inp.classList.remove('success');
+      err.textContent = msg; err.style.display = 'block';
+    }
+
+    function clearFieldError(inputId, errId) {
+      const inp = document.getElementById(inputId);
+      const err = document.getElementById(errId);
+      inp.classList.remove('error', 'success');
+      err.style.display = 'none';
+    }
+
+    function isValidEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+
+    function firebaseErrorMsg(code) {
+      const msgs = {
+        'auth/invalid-email':          'El formato del correo no es válido.',
+        'auth/user-not-found':         'No existe una cuenta con este correo.',
+        'auth/wrong-password':         'La contraseña es incorrecta.',
+        'auth/invalid-credential':     'El correo o la contraseña son incorrectos.',
+        'auth/email-already-in-use':   'Este correo ya está registrado.',
+        'auth/weak-password':          'La contraseña debe tener al menos 6 caracteres.',
+        'auth/too-many-requests':      'Demasiados intentos. Intenta más tarde.',
+        'auth/network-request-failed': 'Error de red. Verifica tu conexión.',
+        'auth/user-disabled':          'Esta cuenta ha sido deshabilitada.',
+      };
+      return msgs[code] || 'Ocurrió un error. Inténtalo de nuevo.';
+    }
+
+    // ── AUTH STATE ────────────────────────────────────────────────
+    onAuthStateChanged(auth, user => {
+      if (user) showWelcome(user);
+      else showLoginForm();
+    });
+
+    function showWelcome(user) {
+      document.getElementById('loginForm').classList.add('hidden');
+      const ws = document.getElementById('welcomeScreen');
+      ws.classList.remove('hidden');
+      const name = user.displayName || user.email.split('@')[0];
+      document.getElementById('welcomeName').textContent = name;
+      document.getElementById('welcomeEmail').textContent = user.email;
+      document.getElementById('avatarInitial').textContent = name.charAt(0).toUpperCase();
+    }
+
+    function showLoginForm() {
+      document.getElementById('loginForm').classList.remove('hidden');
+      document.getElementById('welcomeScreen').classList.add('hidden');
+    }
+
+    // ── LOGIN ─────────────────────────────────────────────────────
+    window.doLogin = async function() {
+      const email = document.getElementById('emailInput').value.trim();
+      const pass  = document.getElementById('passInput').value;
+      let valid = true;
+
+      clearFieldError('emailInput', 'emailError');
+      clearFieldError('passInput', 'passError');
+
+      if (!email) { showFieldError('emailInput', 'emailError', 'Ingresa tu correo.'); valid = false; }
+      else if (!isValidEmail(email)) { showFieldError('emailInput', 'emailError', 'Correo no válido.'); valid = false; }
+      if (!pass) { showFieldError('passInput', 'passError', 'Ingresa tu contraseña.'); valid = false; }
+
+      if (!valid) return;
+
+      setLoading('loginBtn', 'spinner', true);
+      document.getElementById('loginBtnText').style.opacity = '0.6';
+
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        showToast('¡Inicio de sesión exitoso!', 'success');
+      } catch (e) {
+        const msg = firebaseErrorMsg(e.code);
+        showFieldError('emailInput', 'emailError', msg);
+        showFieldError('passInput', 'passError', msg);
+      } finally {
+        setLoading('loginBtn', 'spinner', false);
+        document.getElementById('loginBtnText').style.opacity = '1';
+      }
+    };
+
+    // ── LOGOUT ────────────────────────────────────────────────────
+    window.doLogout = async function() {
+      await signOut(auth);
+      showToast('Sesión cerrada correctamente.', '');
+    };
+
+    // ── FORGOT PASSWORD ───────────────────────────────────────────
+    window.openForgot = function() {
+      document.getElementById('forgotStep1').classList.remove('hidden');
+      document.getElementById('forgotStep2').classList.add('hidden');
+      document.getElementById('forgotEmail').value = document.getElementById('emailInput').value;
+      document.getElementById('forgotError').style.display = 'none';
+      document.getElementById('forgotModal').classList.add('open');
+    };
+
+    window.sendReset = async function() {
+      const email = document.getElementById('forgotEmail').value.trim();
+      const errEl = document.getElementById('forgotError');
+
+      if (!email || !isValidEmail(email)) {
+        errEl.textContent = 'Ingresa un correo válido.';
+        errEl.style.display = 'block';
+        return;
+      }
+      errEl.style.display = 'none';
+      setLoading('forgotBtn', null, true);
+
+      try {
+        await sendPasswordResetEmail(auth, email);
+        document.getElementById('forgotStep1').classList.add('hidden');
+        document.getElementById('forgotSentDesc').textContent =
+          'Hemos enviado un enlace de recuperación a ' + email + '. Revisa tu bandeja de entrada.';
+        document.getElementById('forgotStep2').classList.remove('hidden');
+      } catch(e) {
+        errEl.textContent = firebaseErrorMsg(e.code);
+        errEl.style.display = 'block';
+      } finally {
+        setLoading('forgotBtn', null, false);
+      }
+    };
+
+    // ── REGISTER ──────────────────────────────────────────────────
+    window.openRegister = function() {
+      ['regName','regEmail','regPass'].forEach(id => {
+        document.getElementById(id).value = '';
+        clearFieldError(id, id + 'Error');
+      });
+      document.getElementById('registerModal').classList.add('open');
+    };
+
+    window.doRegister = async function() {
+      const name  = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const pass  = document.getElementById('regPass').value;
+      let valid = true;
+
+      ['regName','regEmail','regPass'].forEach(id => clearFieldError(id, id + 'Error'));
+
+      if (!name)  { showFieldError('regName', 'regNameError', 'Ingresa tu nombre completo.'); valid = false; }
+      if (!email || !isValidEmail(email)) { showFieldError('regEmail', 'regEmailError', 'Ingresa un correo válido.'); valid = false; }
+      if (!pass || pass.length < 6) { showFieldError('regPass', 'regPassError', 'Mínimo 6 caracteres.'); valid = false; }
+
+      if (!valid) return;
+
+      setLoading('regBtn', null, true);
+
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, pass);
+        await updateProfile(cred.user, { displayName: name });
+        closeModal('registerModal');
+        showToast('¡Cuenta creada exitosamente! Bienvenido, ' + name, 'success');
+      } catch(e) {
+        const msg = firebaseErrorMsg(e.code);
+        if (e.code === 'auth/email-already-in-use') showFieldError('regEmail', 'regEmailError', msg);
+        else if (e.code === 'auth/weak-password') showFieldError('regPass', 'regPassError', msg);
+        else showToast(msg, 'error');
+      } finally {
+        setLoading('regBtn', null, false);
+      }
+    };
+
+    // ── MODALS HELPERS ────────────────────────────────────────────
+    window.closeModal = function(id) { document.getElementById(id).classList.remove('open'); };
+
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
+    });
+
+    // ── PASSWORD TOGGLE ───────────────────────────────────────────
+    document.getElementById('togglePass').addEventListener('click', function() {
+      const inp = document.getElementById('passInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      this.textContent = inp.type === 'password' ? '👁' : '🙈';
+    });
+
+    window.toggleRegPass = function() {
+      const inp = document.getElementById('regPass');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    };
+
+    // ── ENTER KEY ─────────────────────────────────────────────────
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      if (document.getElementById('forgotModal').classList.contains('open')) { window.sendReset(); return; }
+      if (document.getElementById('registerModal').classList.contains('open')) { window.doRegister(); return; }
+      if (!document.getElementById('welcomeScreen').classList.contains('hidden')) return;
+      window.doLogin();
+    });
+  </script>
+</body>
+</html>
